@@ -1627,7 +1627,7 @@ const PHASES = [
 const IV_STATE = { done: "Analysed", running: "In progress", failed: "Stopped", you: "Needs your input", todo: "Not started" };
 // An interview whose next step waits behind another one (the AI does one step at a time) says so.
 const ivWord = (p, iv, st) => st.state === "todo" && p.running && !p.running.startsWith(iv.slug + ":") ? "Waiting its turn" : IV_STATE[st.state];
-// A step asked for again while another one runs (Regenerate, Refine) waits in a queue; busy = running or queued.
+// A step asked for again while another one runs (Run again, Refine) waits in a queue; busy = running or queued.
 const queuedFor = (p, key) => (p.queued || []).find(q => q[0] === key);
 const busyWith = (p, ...keys) => keys.some(k => p.running === k || queuedFor(p, k));
 function combine(states) {
@@ -1822,7 +1822,7 @@ const footer = (p) => `<footer class="pfoot"><span>Method version <b>${esc(p.pip
 // Cards and texts open for editing, and where each editable AI text lives (its file and its place in it).
 const editing = new Set();
 let refining = null;  // the AI step being refined with an instruction
-let regenAsk = null;  // the AI step whose Regenerate waits for "Yes, run it again"
+let regenAsk = null;  // the agent step whose "Run again" waits for its confirmation
 let themeAsk = null;  // the theme whose removal from an approved list waits for "Remove it"
 const EDITS = {};
 const origOf = (item, key) => item?.edited_by_researcher?.original?.["@" + key];
@@ -1841,7 +1841,7 @@ function icard({ id, title, src, what, body, editor, count, extra = "" }) {
     ${ed ? `<div class="icard-ed">${editor}<div class="row"><button data-cancel="${id}">Cancel</button><button class="primary" data-save="${id}">Save</button></div></div>` : body}
     <p class="what after">${what}</p></section>`;
 }
-// Every AI result can be run again as it is (Regenerate) or with an instruction of yours (Refine).
+// Every AI result can be run again as it is (Run again) or with an instruction of yours (Refine).
 function aiActions(key, label) {
   if (refining === key) return `<div class="refine"><label class="field" for="rf-text">What should the agent do differently for ${esc(label)}?
       ${tip("Your instruction is added at the end of the agent's instructions for this one run, and kept with its prompt under Technical details.")}</label>
@@ -2118,7 +2118,7 @@ function dropZone(p, withInput = true) {  // the Overview's tabs keep the file i
 function deleteCard(p) {
   return `      <div class="icard" style="border-color:var(--bad);margin-top:12px">${confirmDelete
         ? `<h3>Delete “${esc(p.name)}” permanently?</h3>
-           <p>This removes the project from this computer: its ${p.interviews.length} transcript(s), every finding, the theme list
+           <p>This removes the project from this computer: its ${plural(p.interviews.length, "transcript")}, every finding, the theme list
              and every report. It cannot be undone. Download anything you want to keep first.</p>
            <div class="row"><button data-act="delete-cancel">Cancel</button>
              <button class="danger" data-act="delete-yes">Yes, delete it permanently</button></div>`
@@ -2288,9 +2288,9 @@ async function generalDashboard() {
     ? `<span class="bbar" style="width:${Math.round((68 * n) / top)}%"><span class="bseg ${grey ? "grey" : ""}" style="flex:1"></span></span>` : '<span class="bzero"></span>'}<span class="bval">${n}</span>${flag}</div></div>`;
   const who = `<section class="card"><div class="chart-h"><h3>Who you interviewed, across all projects</h3><span class="muted">interviews</span></div>
     <p class="chart-sub">Interviews per kind of interviewee (role, organisation, sector). A profile with no bar is one you have not reached yet.</p>
-    ${prof.length || noProf ? prof.map(x => bar(x.n, `${esc(x.text)} <small>${esc([...x.projects].join(", "))}</small>`, `${x.text}: ${x.n} interview(s), in ${[...x.projects].join(", ")}`,
+    ${prof.length || noProf ? prof.map(x => bar(x.n, `${esc(x.text)} <small>${esc([...x.projects].join(", "))}</small>`, `${x.text}: ${plural(x.n, "interview")}, in ${[...x.projects].join(", ")}`,
         x.n ? "" : '<span class="flag">⚠ not interviewed yet</span>')).join("")
-      + (noProf ? bar(noProf, "<small>Profile not given yet</small>", `${noProf} interview(s) without a profile yet`, "", true) : "")
+      + (noProf ? bar(noProf, "<small>Profile not given yet</small>", `${plural(noProf, "interview")} without a profile yet`, "", true) : "")
       : '<p class="muted">No profile yet: each project sets them under Question and profiles.</p>'}
     <details class="astable"><summary>As a table</summary><div class="wrap"><table><tr><th>Profile</th><th class="num">Interviews</th><th>Projects</th></tr>
       ${prof.map(x => `<tr><td>${esc(x.text)}</td><td class="num">${x.n}</td><td>${esc([...x.projects].join(", "))}</td></tr>`).join("")}
@@ -2662,7 +2662,7 @@ const screens = {
               ${(j.earlier || []).map((e, i) => `<button class="small" data-log="${esc(e)}" title="The log of an earlier run of this step">Earlier run ${i + 1}</button>`).join("")}</span></td></tr>`).join("")}</table></div>`
           : '<p class="muted">No step has run yet.</p>'}</div>
       <div class="card"><h3>Which version made each result</h3>
-        ${prov.length ? `<details><summary>${prov.length} result file(s)</summary><div class="wrap"><table><tr><th>File</th><th>Step</th><th>Method</th><th>Instructions</th><th>Model</th><th>Written</th></tr>
+        ${prov.length ? `<details><summary>${plural(prov.length, "result file")}</summary><div class="wrap"><table><tr><th>File</th><th>Step</th><th>Method</th><th>Instructions</th><th>Model</th><th>Written</th></tr>
           ${prov.map(([f, x]) => `<tr><td><code>${esc(f)}</code></td><td>${esc(x.step)}</td><td>${esc(x.pipeline_version)}</td><td>${esc(x.prompt)}</td><td>${esc(x.model)}</td><td class="muted">${esc(x.written ? new Date(x.written).toLocaleString([], { dateStyle: "short", timeStyle: "short" }) : "")}</td></tr>`).join("")}</table></div></details>`
           : '<p class="muted">Results made from now on are listed here with the version that made them.</p>'}</div>`;
   },
@@ -2833,7 +2833,7 @@ const screens = {
     const themes = `<section class="card"><div class="chart-h"><h3>Themes</h3>${p.codebook.exists ? '<button class="small" data-nav-go="codebook">Open the theme list</button>' : ""}</div>
       <p class="chart-sub">In how many interviews each theme is central, or only mentioned. The most present first.</p>
       ${ths.length && interpreted ? `<div class="legend-row"><span><i class="sw sup"></i>central</span><span><i class="sw light"></i>mentioned</span></div>
-        ${shown.map(t => bar([{ n: t.central }, { n: t.mentioned, cls: "light" }], topT, `${tShort(t)}${tLong(t) ? `: ${t.name}` : ""}. Central in ${t.central}, mentioned in ${t.mentioned} interview(s)${t.group ? ` · ${t.group}` : ""}`,
+        ${shown.map(t => bar([{ n: t.central }, { n: t.mentioned, cls: "light" }], topT, `${tShort(t)}${tLong(t) ? `: ${t.name}` : ""}. Central in ${t.central}, mentioned in ${plural(t.mentioned, "interview")}${t.group ? ` · ${t.group}` : ""}`,
           tLabel(t), `${t.central} · ${t.mentioned}`)).join("")}
         ${ths.length > shown.length ? `<p class="muted" style="margin:6px 0 0">+ ${ths.length - shown.length} more themes · <button class="link" data-sec="themes">see every theme, interview by interview</button></p>` : ""}
         ${table(["Theme", "Full name", "Central in", "Mentioned in"], ths.map(t => [tShort(t), t.name, t.central, t.mentioned]))}`
@@ -3043,7 +3043,7 @@ ${flowCard(p)}
       ${st.frozen ? `<div class="row"><button class="small" data-act="codebook-unfreeze">Unfreeze the list</button><span class="muted">Later interviews may then add themes again. What you approved stays approved.</span></div>` : ""}
       <div class="spread"><h2 class="pg" style="margin:0">Theme list ${tip("A theme is a pattern across what was said, named as a mechanism ('policy exists but nobody has read it'), not a topic. Sub-themes group the findings it rests on; main themes group the themes.")}</h2><span class="row">${srcTag("ai")}${(cb.themes || []).some(t => !t.short_name) ? (busyWith(project, "names") ? `<span class="tag plain">${spinner} Short names</span>`
           : `<button class="small" data-act="short-names" title="An agent gives each theme a name of 2 to 4 words, shown above its full name. Nothing else changes: an approved list stays approved.">✦ Give short names</button>`) : ""}${cb.frozen ? "" : aiActions("codebook", "the theme list")}</span></div>
-        <p class="lede">From every finding of ${st.includes.length} interview(s) · built ${esc(cb.built)} · ${cb.frozen ? "frozen" : st.approved ? "approved" : "waiting for your approval"}.
+        <p class="lede">From every finding of ${plural(st.includes.length, "interview")} · built ${esc(cb.built)} · ${cb.frozen ? "frozen" : st.approved ? "approved" : "waiting for your approval"}.
           Click ✎ to reword a theme or a main theme: the agent's original is kept, and an approved list stays approved.</p>
       ${done ? "" : (() => { const thin = (cb.themes || []).filter(t => t.sub_themes.reduce((k, x) => k + x.representative_codes.length, 0) < 3);
         const ungrouped = (cb.themes || []).filter(t => !grouped.has(t.id));
