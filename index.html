@@ -601,13 +601,15 @@
   .intro-in { background: var(--surface); border-radius: 12px; padding: 12px 14px 8px; width: min(1000px, 100%); max-height: calc(100vh - 32px); overflow: auto; box-shadow: 0 20px 60px rgba(0,0,0,.4); }
   .intro-in iframe { display: block; width: min(100%, calc((100vh - 140px) * 16 / 9)); aspect-ratio: 16 / 9; border: 0; background: #11161c; border-radius: 8px; margin: 10px auto 6px; }
   .nowrap { white-space: nowrap; flex: none; }
-  .ctx.tfull { max-height: none; } .ctx.tfull > div.found { background: var(--warn-soft); border-left: 3px solid var(--warn); padding-left: 6px; }
-  .found { outline: 2px solid var(--c1, #2c6fb3); outline-offset: 3px; border-radius: 6px; animation: found 2.4s ease-out; }
+  .ctx.tfull { max-height: none; } .ctx.tfull > div.jumped { background: var(--warn-soft); border-left: 3px solid var(--warn); padding-left: 6px; }
+  .jumped { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; animation: found 2.4s ease-out; }
   @keyframes found { from { background: var(--warn-soft); } to { background: transparent; } }
   .tf-ask { font-size: 14px; color: var(--text); } .tf-ask .tf-skip { margin-left: 6px; }
   @media (max-height: 720px) { .slide h2 { font-size: clamp(18px, 4.6vh, 32px); } .sl-list, .sl-big { font-size: clamp(12px, 2.7vh, 18px); }
     .sl-themes { font-size: clamp(11px, 2.4vh, 16px); } .sl-kpis b { font-size: clamp(24px, 8vh, 60px); } .sl-bar { font-size: clamp(11px, 2.4vh, 15px); } }
   .intro-in p { margin: 0 0 4px; font-size: 12.5px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  fieldset.radios.models { margin: 0; } fieldset.radios.models .opt { margin: 4px 0; }
   /* ===================================================================================================
      The design system. Everything above keeps its layout; the rules below give every element of the same
      kind the same look: 5 text sizes, 3 corner roundings, one label style, one button set, one notice.
@@ -641,7 +643,7 @@
   button.small.primary { font-weight: 600; }
   button.primary { font-weight: 600; }
   button.danger { background: var(--bad); border-color: var(--bad); color: var(--on-accent); font-weight: 600; }
-  :root[data-theme="dark"] button.danger { color: #1b0f0e; }
+  :root[data-theme="dark"] button.danger:not(.quiet) { color: #1b0f0e; }
   button.danger.quiet { background: var(--surface); color: var(--bad); border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); }
   button.link { font-size: inherit; }
   /* One notice box, four tones: info (blue), yours (amber), problem (red), done (green). */
@@ -650,7 +652,7 @@
   .banner .row, .error .row { margin-top: 6px; }
   /* Inputs: borders that can be seen (3:1 against the page). */
   input[type=text], textarea, select, #psearch { border-color: color-mix(in srgb, var(--muted) 55%, var(--line)); }
-  button:not(.primary):not(.link):not(.danger) { border-color: color-mix(in srgb, var(--muted) 40%, var(--line)); }
+  :where(button:not(.primary):not(.link):not(.danger)) { border-color: color-mix(in srgb, var(--muted) 40%, var(--line)); }
   /* What is selected uses the interface's own blue; the chart blue stays in the charts. */
   .vt-list button:hover { background: var(--accent-soft); }
   .vt-list button[aria-selected="true"] { background: var(--accent-soft); color: var(--accent); }
@@ -658,7 +660,6 @@
   .vt-list button[aria-selected="true"] .vt-go { color: var(--accent); }
   .vt-list button[aria-selected="true"]::after { border-left-color: var(--accent); }
   .hc.r3 { color: var(--on-c1); }
-  .found { outline-color: var(--accent); }
   #demo-bar { background: var(--warn-soft); color: var(--text); border-bottom: 1px solid var(--line); font-size: 13.5px;
               padding: 8px max(16px, env(safe-area-inset-left, 0px)); display: flex; gap: 8px 12px; flex-wrap: wrap; align-items: center; }
   #demo-bar button { font-size: 13px; padding: 3px 10px; }
@@ -917,7 +918,7 @@
       steps: Object.fromEntries(p.interviews.map(iv => [iv.slug, stepsFor(p, iv)])),
       codebook: { exists: !!cb, approved: !!(cb && cb.approved), frozen: !!(cb && cb.frozen), themes: cb ? cb.data.themes.length : 0, includes: cb ? cb.includes : [] },
       reports: p.reports, shareable_reports: p.shareable, report_job: p.jobs.report || {}, shareable_missing: false, report_why: {},
-      pipeline_version: PV, model: "simulated in the demo (no AI is called)", provenance: {},
+      pipeline_version: PV, model: p.model || "claude-opus-5-5", provenance: {},
       summaries: Object.fromEntries(p.interviews.map(iv => [iv.slug, summary(p, iv)])),
       cross: { exists: !!p.cross, job: p.jobs.cross || {}, approved: p.interviews.filter(iv => iv.final_approved).map(iv => iv.label), built_from: p.cross ? p.cross.interviews : [] },
     };
@@ -1068,7 +1069,7 @@
   }
 
   // "Before you start": in the demo, Claude is simulated and always ready; no key is ever saved.
-  const CLAUDE = { installed: true, version: "demo", logged_in: true, plan: "demo", unknown: false, key: "", env_key: "", ready: true, billing: "subscription" };
+  const CLAUDE = { installed: true, version: "demo", logged_in: true, plan: "demo", unknown: false, key: "", env_key: "", ready: true, billing: "subscription", model: "claude-opus-5-5" };
   // The dashboard's numbers, worked out the same way as the platform's dashboard() in app.py.
   function dashboard(p) {
     const sq = { RQ: { label: "Research question", text: p.question, findings: 0, interviews: new Set(), by: {} } };
@@ -1195,6 +1196,10 @@
   }
 
   function post(path, b) {
+    if (path[0] === "settings" && path[1] === "model") {  // the model new projects start with (in the demo: remembered only)
+      if (!["claude-opus-5-5", "claude-sonnet-5-5"].includes(b.model)) throw err("Choose one of the models offered.");
+      CLAUDE.model = b.model; return json({ model: b.model });
+    }
     if (path[0] === "claude") {
       if (path[1] === "test") return json({ ok: true, seconds: 0, message: "In the demo, Claude is simulated: in the platform, this asks Claude one short question." });
       if (path[1] === "key") throw err("The demo never saves a key. In the platform, the key stays on your own computer, outside the projects.");
@@ -1209,6 +1214,7 @@
       while (S.projects.some(p => p.id === id)) id += "-2";
       const profs = (b.profiles || []).filter(x => String(x.role || "").trim()).map((x, i) => ({ id: `P${i + 1}`, role: x.role, org_type: x.org_type || "", sector: x.sector || "" }));
       const p = newProject(id, name, question, lines(b.sub_questions), lines(b.priors), profs);
+      p.model = CLAUDE.model;
       S.projects.unshift(p); save();
       return json(view(p));
     }
@@ -1285,6 +1291,10 @@
         break;
       }
       case "edit-item": editItem(p, b); break;
+      case "model": {  // in the demo the agents are simulated: the choice is kept, nothing else changes
+        if (!["claude-opus-5-5", "claude-sonnet-5-5"].includes(b.model)) throw err("Choose one of the models offered.");
+        p.model = b.model; save(); return json(view(p));
+      }
       case "not-names": {  // "not a name, keep it" / "hide it again"
         const t = String(b.term || "").trim().toLowerCase();
         if (!t) throw err("Which word?");
@@ -1403,6 +1413,7 @@ const hashOf = (v) => {
 function closeEditors() { editing.clear(); refining = regenAsk = themeAsk = null; }
 function show(v, push = false) {
   closeEditors();
+  if (v.screen !== view.screen || v.pid !== view.pid) ovAuto = {};  // a new visit to the Overview chooses its tab again
   view = v;
   store.set(VIEW_KEY, view);
   if (push) history.pushState(null, "", hashOf(v)); else history.replaceState(null, "", hashOf(v));
@@ -1424,6 +1435,7 @@ function fromAddress() {
   const v = screen ? { screen, pid, slug: slug || undefined, step: step || undefined } : { screen: "home" };
   if (hashOf(v) === hashOf(view)) return;
   closeEditors();
+  if (v.screen !== view.screen) ovAuto = {};
   view = v; store.set(VIEW_KEY, view); errorMsg = ""; cache = {}; load();
 }
 window.addEventListener("popstate", fromAddress);
@@ -1595,8 +1607,8 @@ function phaseSummary(id, m) {
   switch (id) {
     case "prepare": return m.speakers ? `Text extracted · ${n(m.speakers, "speaker", "speakers")} · ${n(m.misheard, "misheard word", "misheard words")} · ${n(m.corrections, "label correction", "label corrections")} · ${n(m.names, "name", "names")} to hide` : "";
     case "read": return m.findings ? `${n(m.findings, "finding", "findings")} (${m.low} low confidence) · every quote checked word for word: ${m.quotes}` : "";
-    case "themes": return project.codebook.exists ? `${project.codebook.themes} themes in the project's shared list` : "";
-    case "interpret": return m.themes ? `${m.central} of ${m.themes} themes central · ${n(m.fixes, "note", "notes")} where the re-read disagrees with the first reading · ${n(m.readings, "reading", "readings")} behind the lines (${m.low_readings} low confidence) · ${n(m.silences, "silence", "silences")}` : "";
+    case "themes": return project.codebook.exists ? `${plural(project.codebook.themes, "theme")} in the project's shared list` : "";
+    case "interpret": return m.themes ? `${m.central} of ${plural(m.themes, "theme")} central · ${n(m.fixes, "note", "notes")} where the re-read disagrees with the first reading · ${n(m.readings, "reading", "readings")} behind the lines (${m.low_readings} low confidence) · ${n(m.silences, "silence", "silences")}` : "";
     default: return "";
   }
 }
@@ -1886,14 +1898,14 @@ const STEP_GUIDE = {
     next: "You say who is who.", out: ["transcript", "Open the transcript"] },
   speakers: { title: "You say who is who", what: "You say who listens (the interviewers) and who speaks (the interviewee).",
     why: "A wrong role would distort the whole analysis: agents would quote an interviewer as the interviewee.",
-    todo: "If the pre-filled roles are right, click “Confirm as suggested”. Otherwise click “Say who is who” and change them.",
+    todo: "If the pre-filled roles are right, click “Confirm as suggested”. Otherwise click “Confirm who is who” and change them.",
     produces: "Who is who, given to every agent.", next: "An AI agent checks the transcript (about a minute).", out: ["speakers", "Open who is who"] },
   check: { title: "Transcript check by an AI agent", what: "An AI agent reads the whole transcript for misheard words, lines under the wrong speaker, and names that could identify someone.",
     why: "Every later agent relies on these notes.", produces: "Notes on the transcript and a suggested profile for the interviewee.",
     next: "You confirm the notes.", out: ["check", "Open the notes"] },
   "confirm-check": { title: "You confirm the transcript check", what: "You read the agent's notes and settle the interviewee's profile.",
     why: "Nothing is read until you confirm: a wrong note would mislead all five readers.",
-    todo: "Click “Check and confirm” to read the flagged lines first, or “Confirm as suggested” if you trust the check.",
+    todo: "Click “Confirm the check” to read the flagged lines first, or “Confirm as suggested” if you trust the check.",
     produces: "Checked notes, and the interviewee's profile.", next: "Five AI readers start by themselves (a few minutes).", out: ["check", "Open the notes"] },
   list: { title: "List of transcripts", what: "The program lists every transcript of the project with its date and word count.",
     why: "Dates and counts come from the program, never from an agent, so they cannot be wrong.", produces: "The list of transcripts.",
@@ -1934,10 +1946,26 @@ const STATE_TXT = Object.fromEntries(Object.entries(STATE).map(([k, v]) => [k, v
 const plural = (n, word, many = word + "s") => `${Number(n || 0).toLocaleString()} ${Number(n) === 1 ? word : many}`;
 // A sub-question code never stands alone: "SQ2 · who decides".
 function sqText(code) {
+  if (/^\s*RQ\s*$/i.test(String(code || ""))) return "the research question";
   const m = /SQ\s*(\d+)/i.exec(String(code || ""));
   const t = m && (project?.sub_questions || [])[+m[1] - 1];
   if (!m) return String(code || "");
   return t ? `SQ${m[1]} · ${t.length > 48 ? t.slice(0, 46) + "…" : t}` : `SQ${m[1]}`;
+}
+// Which model reads the interviews: the most careful one, or about half the cost.
+const MODEL_CHOICES = [
+  ["claude-opus-5-5", "Opus 5.5", "the most careful reader", "about $2–3 per interview"],
+  ["claude-sonnet-5-5", "Sonnet 5.5", "careful, at about half the cost", "about $1 per interview"],
+];
+function modelPicker(name, current) {
+  const paid = !!(claude?.key || claude?.env_key);
+  const known = MODEL_CHOICES.some(([id]) => id === current);
+  return `<fieldset class="radios models"><legend class="sr-only">Model</legend>
+    ${MODEL_CHOICES.map(([id, label, what, cost]) => `<label class="opt"><input type="radio" id="${name}-${id}" name="${name}" value="${id}" ${id === current ? "checked" : ""}>
+      <span><b>${label}</b>: ${what}${paid ? ` <span class="muted">· with your API key, ${cost}</span>` : ""}</span></label>`).join("")}
+    ${known ? "" : `<label class="opt"><input type="radio" name="${name}" value="${esc(current)}" checked disabled> <span><b>${esc(current)}</b> <span class="muted">(set by hand)</span></span></label>`}</fieldset>
+    <p class="muted" style="margin:2px 0 0">${paid ? "Rough estimates for an interview of about 8,000 words, every step run once; “Run again” and “Refine” cost that step again."
+      : "With a subscription it costs no money, but Opus uses your plan's limits faster than Sonnet."}</p>`;
 }
 const doneLabel = (t) => /^(Approve|Confirm) /.test(t) ? "Open what you approved" : t;  // a done step's button: it opens
 const WHO_KIND = { program: "program (fixed rules)", agent: "AI agent", you: "your decision" };  // the same words everywhere
@@ -1949,7 +1977,7 @@ function stepCard(iv, s) {
     : s.state === "todo" && RERUN[s.id] && queuedFor(project, `${iv.slug}:${RERUN[s.id]}`)
       ? `${spinner} Queued${queuedFor(project, `${iv.slug}:${RERUN[s.id]}`)[1].some(a => String(a).startsWith("--note=")) ? " with your instruction" : ""}: it starts once ${runLabel(project).text} has finished.`
     : s.state === "todo" ? `Nothing yet: it starts once the steps before it are done.${project.running && !project.running.startsWith(iv.slug + ":")
-        ? ` The AI does one step at a time across the project: it is busy with ${runLabel(project).text} now.` : ""}` : "Nothing: it is done.";
+        ? ` The agents do one step at a time across the project: it is busy with ${runLabel(project).text} now.` : ""}` : "Nothing: it is done.";
   const b = [];
   const open = OPEN[s.id];
   if (s.state === "you" && open) b.push(`<button class="primary" data-go="${open[0]}" data-slug="${esc(iv.slug)}">${open[1]}</button>`);
@@ -2170,7 +2198,7 @@ async function openSlides() {
       return `<div><b>${esc(tShort(t))}</b>${tLong(t) ? `<span class="tlong">${esc(tLong(t))}</span>` : ""} <span class="sl-in">in ${t.central + t.mentioned} of ${n}</span>${xt?.shared ? `<p>${esc(xt.shared)}</p>` : ""}</div>`; }).join("")}</div>`);
   }
   const pats = [...(d?.patterns || [])].sort((a, b) => (b.interviews || []).length - (a.interviews || []).length).slice(0, 5);
-  if (pats.length) S.push(`<h2>Shared patterns</h2><ul class="sl-list">${pats.map(x => `<li><span class="cl"><b>${esc(x.pattern)}</b> <span class="sl-in">${(x.interviews || []).length} interviews</span></span></li>`).join("")}</ul>`);
+  if (pats.length) S.push(`<h2>Shared patterns</h2><ul class="sl-list">${pats.map(x => `<li><span class="cl"><b>${esc(x.pattern)}</b> <span class="sl-in">${plural((x.interviews || []).length, "interview")}</span></span></li>`).join("")}</ul>`);
   const div = (d?.divergences || []).slice(0, 4);
   if (div.length) S.push(`<h2>Where they differ</h2><ul class="sl-list">${div.map(x => `<li><span class="cl"><b>${esc(x.about)}</b>${esc(x.how_they_differ || "")}</span></li>`).join("")}</ul>`);
   const lim = (R?.limits || []).length ? `<ul class="sl-list">${R.limits.slice(0, 5).map(x => `<li><span class="cl"><b>${esc(x[0] || "")}</b>${esc((x.slice(1) || []).join(""))}</span></li>`).join("")}</ul>`
@@ -2355,6 +2383,8 @@ const screens = {
          <span>${loginStarted ? `${spinner} A small window opened, then your browser. Log in there; this page notices by itself.` : "Opens a small window, then your browser. Log in there, then come back to this page."}</span></div>
        <p class="muted">Nothing opens? In PowerShell, type <code>claude auth login</code>, then click “Check again”.</p>`)
       + `<div class="check-row" style="border-top:0;padding-top:0"><span></span><div><b>Or: bring your own key</b><div class="muted">Pay per use with an Anthropic API key, without a subscription.</div></div><div></div>${keyForm}</div>`);
+    if (c.installed) rows.push(`<div class="check-row"><span class="ic ok" aria-hidden="true">◆</span><div><b>Model for new projects</b>
+        <div class="muted">Each project keeps its own choice, under its Settings.</div></div><div></div><div class="help">${modelPicker("model-default", c.model || "claude-opus-5-5")}</div></div>`);
     if (ok) {
       const t = claudeTest;
       rows.push(row(t && !t.running ? (t.ok ? "ok" : "bad") : "todo", `Connection test <span class="tag grey">optional</span>`,
@@ -2562,7 +2592,7 @@ const screens = {
       const out = x.state === "done" && G.out ? (G.out[0] === "quotes" ? `<button class="small" data-sec="quotes" data-slug="${esc(iv.slug)}">${G.out[1]}</button>`
         : `<button class="small" data-go="${G.out[0]}" data-slug="${esc(iv.slug)}">${doneLabel(G.out[1])}</button>`) : "";
       const icon = `<span class="sic ${x.state}" aria-hidden="true">${{ done: "✓", running: "●", failed: "✕", you: "★", todo: "" }[x.state]}</span>`;
-      const label = `<span>${x.who === "you" && !isNow(x) ? "★ " : ""}${isNow(x) ? `<b>${esc(G.title)}</b>` : esc(G.title)}
+      const label = `<span>${x.state === "you" && !isNow(x) ? "★ " : ""}${isNow(x) ? `<b>${esc(G.title)}</b>` : esc(G.title)}
         <span class="st-who">· ${WHO_ICON[x.who]} ${WHO_WORD[x.who]}${isNow(x) ? " · now" : ""}</span></span>`;
       // The step of the moment is shown in full below, so its line here does not open.
       if (isNow(x)) return `<div class="srow now ${x.state}" id="sd-${x.id}">${icon}${label}<span class="tag ${STATE[x.state][0]}">${STATE_TXT[x.state]}</span></div>`;
@@ -2616,7 +2646,7 @@ const screens = {
       <p class="lede">For checking and tracing the method. You do not need this page to run an analysis.</p>
       <div class="card"><h3>This analysis</h3><div class="wrap"><table>
         <tr><th>Method version</th><td><b>${esc(p.pipeline_version)}</b> · stored with every result and every step run</td></tr>
-        <tr><th>AI model</th><td><code>${esc(p.model)}</code>, run on your own Claude subscription (<code>claude -p</code>)</td></tr>
+        <tr><th>AI model</th><td><code>${esc(p.model)}</code>, ${window.DEMO ? "simulated in the demo (no AI is called)" : claude?.billing === "key" ? "run through Claude Code, paid from your API key" : "run through Claude Code on your Claude subscription"} (<code>claude -p</code>)</td></tr>
         <tr><th>Instructions file</th><td><code>${esc(g.file || "—")}</code></td></tr></table></div></div>
       ${steps.length ? `<div class="card"><h3>The steps and what runs them</h3><div class="wrap"><table><tr><th>Step</th><th>Done by</th><th>Program</th></tr>
         ${steps.map(x => `<tr><td>${esc((STEP_GUIDE[x.id] || {}).title || x.title)}</td><td>${x.who === "you" ? `${WHO_ICON.you} you (your decision)` : WHO[x.who]}</td><td>${x.who === "you" ? '<span class="muted">none: you decide on the page</span>' : `<code>${esc(x.script)}</code>`}</td></tr>`).join("")}</table></div></div>` : ""}
@@ -2625,14 +2655,14 @@ const screens = {
         <details><summary>The general part</summary><pre class="log">${esc(g.preamble)}</pre></details>
         ${g.stages.map(x => `<details><summary>${esc(x.heading)}</summary><pre class="log">${esc(x.text)}</pre></details>`).join("")}</div>` : ""}
       <div class="card"><h3>Every step run: logs and prompts</h3>
-        ${Object.keys(p.jobs || {}).length ? `<div class="wrap"><table><tr><th>Step</th><th>Status</th><th>Pipeline</th><th>Started</th><th></th></tr>
+        ${Object.keys(p.jobs || {}).length ? `<div class="wrap"><table><tr><th>Step</th><th>Status</th><th>Method</th><th>Started</th><th></th></tr>
           ${Object.entries(p.jobs).map(([k, j]) => `<tr><td>${esc(jobName(k))} <code class="muted">${esc(k)}</code></td><td><span class="tag ${STATE[j.status === "failed" ? "failed" : j.status === "running" ? "running" : "done"][0]}">${STATE[j.status === "failed" ? "failed" : j.status === "running" ? "running" : "done"][1]}</span></td>
             <td class="muted">${esc(j.pipeline_version || "before versions")}</td><td class="muted">${esc(j.started ? new Date(j.started).toLocaleString([], { dateStyle: "short", timeStyle: "short" }) : "")}</td>
             <td><span class="row"><button class="small" data-log="${esc(k)}">What the program did</button>${sent(k) ? `<button class="small" data-prompts="${esc(sent(k))}">Prompt</button>` : ""}
               ${(j.earlier || []).map((e, i) => `<button class="small" data-log="${esc(e)}" title="The log of an earlier run of this step">Earlier run ${i + 1}</button>`).join("")}</span></td></tr>`).join("")}</table></div>`
           : '<p class="muted">No step has run yet.</p>'}</div>
       <div class="card"><h3>Which version made each result</h3>
-        ${prov.length ? `<details><summary>${prov.length} result file(s)</summary><div class="wrap"><table><tr><th>File</th><th>Step</th><th>Pipeline</th><th>Instructions</th><th>Model</th><th>Written</th></tr>
+        ${prov.length ? `<details><summary>${prov.length} result file(s)</summary><div class="wrap"><table><tr><th>File</th><th>Step</th><th>Method</th><th>Instructions</th><th>Model</th><th>Written</th></tr>
           ${prov.map(([f, x]) => `<tr><td><code>${esc(f)}</code></td><td>${esc(x.step)}</td><td>${esc(x.pipeline_version)}</td><td>${esc(x.prompt)}</td><td>${esc(x.model)}</td><td class="muted">${esc(x.written ? new Date(x.written).toLocaleString([], { dateStyle: "short", timeStyle: "short" }) : "")}</td></tr>`).join("")}</table></div></details>`
           : '<p class="muted">Results made from now on are listed here with the version that made them.</p>'}</div>`;
   },
@@ -2782,13 +2812,13 @@ const screens = {
     const matrix = read && cols.length > 1 ? (() => {
       const rows = sqs.filter(x => x.findings);
       return `<h4 class="mx-h">Which interviews answer each question</h4>
-        <p class="chart-sub">Findings per question in each interview. Darker means more of that question's evidence comes from that interview; ★ marks the interview that answers it most.</p>
+        <p class="chart-sub">Findings per question in each interview. Darker means more of that question's evidence comes from that interview; ▲ marks the interview that answers it most.</p>
         <div class="wrap"><table class="qmx"><tr><th></th>${cols.map(c => `<th class="num" title="${esc(c.label)}">${c.n ? `Int. ${c.n}` : esc(c.label)}</th>`).join("")}<th class="best">Most relevant</th></tr>
         ${rows.map(x => { const by = x.by || {}, top = Math.max(0, ...cols.map(c => by[c.slug] || 0));
           const best = cols.filter(c => top && (by[c.slug] || 0) === top);
           return `<tr><th class="ql"><b>${esc(x.id)}</b><small>${esc(x.text)}</small></th>${cols.map(c => { const n = by[c.slug] || 0, k = top ? n / top : 0;
             return `<td class="qc${n && n === top ? " top" : ""}" tabindex="0" style="background:${n ? `color-mix(in srgb, var(--c1) ${Math.round(12 + 73 * k)}%, var(--surface))` : "transparent"};color:${k > .55 ? "#fff" : "var(--text)"}"
-              data-ct="${esc(`${c.label} · ${x.id}: ${n} finding${n === 1 ? "" : "s"}${n && n === top ? " · answers it most" : ""}`)}">${n ? `${n}${n === top ? " ★" : ""}` : "·"}</td>`; }).join("")}
+              data-ct="${esc(`${c.label} · ${x.id}: ${n} finding${n === 1 ? "" : "s"}${n && n === top ? " · answers it most" : ""}`)}">${n ? `${n}${n === top ? " ▲" : ""}` : "·"}</td>`; }).join("")}
             <td class="best">${best.map(c => esc(c.label)).join(", ")}</td></tr>`; }).join("")}</table></div>`; })() : "";
     const covers = `<section class="card wide"><div class="chart-h"><h3>What each question has gathered</h3><span class="muted">findings</span></div>
       <p class="chart-sub">Findings per question, across every interview. A short bar is a question the interviews barely answer.</p>
@@ -2807,7 +2837,7 @@ const screens = {
           tLabel(t), `${t.central} · ${t.mentioned}`)).join("")}
         ${ths.length > shown.length ? `<p class="muted" style="margin:6px 0 0">+ ${ths.length - shown.length} more themes · <button class="link" data-sec="themes">see every theme, interview by interview</button></p>` : ""}
         ${table(["Theme", "Full name", "Central in", "Mentioned in"], ths.map(t => [tShort(t), t.name, t.central, t.mentioned]))}`
-        : none(ths.length ? `${ths.length} themes in the list: shown here once an interview has been re-read against them.` : "Built by an agent once the first interview has been read.")}</section>`;
+        : none(ths.length ? `${plural(ths.length, "theme")} in the list: shown here once an interview has been re-read against them.` : "Built by an agent once the first interview has been read.")}</section>`;
     // Earlier conclusions: supported, complicated or contradicted, interview by interview.
     const prs = d?.priors || [];
     const tested = (x) => x.supports + x.complicates + x.contradicts;
@@ -2843,7 +2873,7 @@ const screens = {
     // Once interviews are approved and nothing waits for you, the Overview opens on the results.
     const approvedIvs = ivs.filter(iv => iv.final_approved), ready = approvedIvs.length && !waiting && !p.running;
     const topThemes = (d?.themes || []).filter(t => t.central + t.mentioned).slice(0, 5);
-    const readyTab = `<section class="card"><h3>✓ Results are ready</h3>
+    const readyTab = `<section class="card"><h3>${p.reports.length ? "✓ Results are ready" : "✓ Results so far"}</h3>
         <p class="muted">${plural(approvedIvs.length, "interview")} approved · ${plural(p.codebook.themes, "theme")} · ${p.cross.exists ? "cross-analysis made" : "cross-analysis after 2 approved interviews"} · ${p.reports.length ? "findings report built" : "findings report not built yet"}</p>
         <div class="row" style="margin:10px 0 4px"><button class="primary" data-nav-go="results">Open the results</button>${(d?.grid || []).length ? '<button data-act="slides">▶ Present</button>' : ""}<button data-act="download-all">Download everything</button></div>
         ${topThemes.length ? `<h4>The most present themes</h4>${topThemes.map(t => `<div class="item">${tLabel(t, `<span class="muted" style="display:block">Central in ${t.central}, mentioned in ${t.mentioned} of ${plural(ivs.length, "interview")}</span>`)}</div>`).join("")}` : ""}</section>`;
@@ -2857,12 +2887,17 @@ const screens = {
           <span class="muted">★ you · ● running · ✓ done · ✕ stopped · ○ not started</span></div>
         ${mapTable(p)}${dropZone(p, false)}</section>`],
       ["flow", "Across the project", "", flowCard(p)],
-      ["settings", "Settings", "", `<section class="card" id="settings"><h3>Project settings</h3>
+      ["settings", "Settings", "", `<section class="card" id="model"><h3>Model for this project</h3>
+        <p class="muted">Used for every step run from now on. What is already made stays as it is, so interviews read before a change were read by the other model
+          (the method notes record which). For one consistent analysis, choose before the first interview.</p>${modelPicker("model-project", p.model)}</section>
+        <section class="card" id="settings"><h3>Project settings</h3>
         <div style="margin-top:10px">${icard({ id: "name", title: "Project name", src: "you", what: "Shown in the menu and on the reports.",
           body: `<p class="value">${esc(p.name)}</p>`, editor: `<label class="field" for="ed-name">Project name</label><input type="text" id="ed-name" value="${esc(p.name)}">` })}</div>
         ${deleteCard(p)}</section>`],
     ];
-    const cur = TABS.some(t => t[0] === ovTabs[p.id]) ? ovTabs[p.id] : ready ? "ready" : ivs.length ? "missing" : "interviews";
+    // The tab you chose is kept; otherwise one is chosen when you open the Overview, and kept while you stay (not switched by itself).
+    const cur = TABS.some(t => t[0] === ovTabs[p.id]) ? ovTabs[p.id] : TABS.some(t => t[0] === ovAuto[p.id]) ? ovAuto[p.id] : ready ? "ready" : ivs.length ? "missing" : "interviews";
+    ovAuto[p.id] = cur;
     // Each tab says in one line what its section holds, so the list itself is a summary of the project.
     const thinQ = sqs.filter(x => x.findings < 3 && !x.other).length, withQ = sqs.filter(x => x.findings).length;
     const doneIv = ivs.filter(iv => ivStatus(p, iv).state === "done").length;
@@ -2874,7 +2909,7 @@ const screens = {
       priors: ["✓", prs.length ? `${prs.length} to test` : "none given"],
       interviews: ["☰", ivs.length ? `${doneIv} of ${ivs.length} analysed` : "add the first one"],
       flow: ["⇄", "theme list, cross-analysis, report"],
-      settings: ["⚙", "rename or delete"],
+      settings: ["⚙", "model, rename or delete"],
     };
     return `${errorBox()}<div class="spread"><h2 class="pg" style="margin:0">${esc(p.name)}</h2><span class="row">
         <label class="btn small" tabindex="0" role="button" data-pick-files="1" title="Word, PDF, text, video-call export, or an audio/video recording">+ Add interviews<input type="file" id="file" multiple hidden accept="${FILE_TYPES}"></label>
@@ -3075,7 +3110,7 @@ ${flowCard(p)}
             : etext("r-sum-top", r.document_summary || "", { kind: "recode", slug: iv.slug, path: ["document_summary"] }, origOf(r, "document_summary"))}</p></div>`; })()}
       <details class="more"><summary>The full re-read and the reading behind the lines ${kindTag("info")}</summary>
       <div class="card"><div class="spread"><h2 style="margin:0">${esc(iv.label)}: re-read against the themes</h2>${srcTag("ai")}</div>
-        <p class="muted">Done by an agent, checked by the program. Click ✎ to reword: the AI's original is kept.</p>
+        <p class="muted">Done by an agent, checked by the program. Click ✎ to reword: the agent's original is kept.</p>
         <p>${etext("r-sum", r.document_summary || "", { kind: "recode", slug: iv.slug, path: ["document_summary"] }, origOf(r, "document_summary"))}</p>
         ${(r.theme_codings || []).map((c, i) => `<div class="item"><div class="spread"><b>${esc(c.theme_id)} ${esc(c.theme_name)}</b>
           <span class="tag ${(LV[c.relevance] || ["grey"])[0]}">${(LV[c.relevance] || ["", c.relevance])[1]}</span></div>
@@ -3159,7 +3194,7 @@ ${flowCard(p)}
         ${d && (d.patterns || []).length ? `<h4>Shared patterns</h4><p class="chart-sub">Ranked by how many interviews share them. Open one to read its evidence.</p>${patternRows(d, D, label)}` : ""}</section>
 
       <section class="card" id="sec-cross"><div class="spread"><h3 style="margin:0">Cross-analysis</h3><span class="row">${d ? srcTag("ai") : ""}${d && ready ? aiActions("cross", "the cross-analysis") : ""}</span></div>
-        <p class="what"><b>Your working comparison.</b> What the approved interviews share and where they differ, by theme and by profile. It runs by itself once two interviews are approved (and none is left waiting for your approval), and again after each new approval. Click ✎ to reword anything: the AI's original is kept.</p>
+        <p class="what"><b>Your working cross-analysis.</b> What the approved interviews share and where they differ, by theme and by profile. It runs by itself once two interviews are approved (and none is left waiting for your approval), and again after each new approval. Click ✎ to reword anything: the AI's original is kept.</p>
         ${!ready ? `<div class="banner"><b>Next step:</b> approve at least two interviews (${c.approved.length} so far). It then runs by itself.</div>`
           : p.running === "cross" ? `<p>${spinner} Running${runningFor(p)}. You can leave this page.</p>`
           : !d && waitingApproval ? `<div class="banner"><b>Waiting for you:</b> ${waitingApproval} interview${waitingApproval > 1 ? "s wait" : " waits"} for your approval. It runs by itself once ${waitingApproval > 1 ? "they are" : "it is"} approved, so it compares them all at once. <button class="small" data-nav-go="review">Review</button></div>`
@@ -3348,6 +3383,7 @@ async function render() {
 let lastRendered = "";
 // The Overview's open tab, per project (kept on this computer only).
 const OVTAB_KEY = "analysis-ov-tabs";
+let ovAuto = {};  // the tab chosen for you on this visit to the Overview; forgotten when you go elsewhere
 const ovTabs = (() => { try { return JSON.parse(localStorage.getItem(OVTAB_KEY)) || {}; } catch { return {}; } })();
 function setOvTab(id) { ovTabs[view.pid] = id; try { localStorage.setItem(OVTAB_KEY, JSON.stringify(ovTabs)); } catch {} lastRendered = ""; }
 // Opened from a search hit or a "line N" in a note: the page scrolls to it and marks it.
@@ -3361,7 +3397,7 @@ function showFound(f) {
   }
   if (!el) return;
   for (let d = el.closest("details"); d; d = d.parentElement?.closest("details")) d.open = true;
-  el.classList.add("found");
+  el.classList.add("jumped");
   setTimeout(() => el.scrollIntoView({ block: "center" }), 0);
 }
 function syncProfilePick() {  // picking an existing profile hides the suggested one: only one counts
@@ -3774,6 +3810,14 @@ async function onClick(e, b) {
   if (d.delmap) return saveMeta(m => { delete m[d.delmap][d.k]; }).then(render);
 }
 app.addEventListener("change", async (e) => {
+  if (e.target.name === "model-default" || e.target.name === "model-project") {  // the model choice saves at once
+    const label = (MODEL_CHOICES.find(m => m[0] === e.target.value) || [, e.target.value])[1];
+    try {
+      if (e.target.name === "model-default") { const r = await api("settings/model", { model: e.target.value }); claude = { ...claude, model: r.model }; note(`New projects will use ${label}`); }
+      else { project = await api(`projects/${view.pid}/model`, { model: e.target.value }); note(`This project now uses ${label} for its next steps`); }
+    } catch (err) { lastRendered = ""; showError(err.message); }
+    return render();
+  }
   if (e.target.dataset.setupWho) {  // the set-up table: whoever is not the interviewee listens
     const sl = e.target.dataset.setupWho, cell = document.querySelector(`[data-setup-others="${CSS.escape(sl)}"]`);
     if (cell) cell.textContent = [...e.target.options].map(o => o.value).filter(v => v !== e.target.value).join(", ") || "—";
