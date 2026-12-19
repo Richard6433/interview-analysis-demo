@@ -118,9 +118,9 @@
 
 <!-- 1. title -->
 <section class="scene" id="s1">
-  <div class="kicker pop" data-at="200">Interview analysis</div>
-  <h1 class="serif pop" data-at="600">From transcripts to findings</h1>
-  <p class="pop" data-at="1300">AI agents do the reading. You keep the decisions.</p>
+  <div class="kicker pop" data-at="200">Interview analysis platform</div>
+  <h1 class="serif pop" data-at="600">An app for analysing research interviews</h1>
+  <p class="pop" data-at="1300">You add transcripts. AI agents read and code them. You check and approve each step, in your browser.</p>
 </section>
 
 <!-- 2. the problem -->
@@ -139,7 +139,7 @@
   <div id="actors">
     <div class="actor card pop" data-at="300"><div class="ic" style="background:#ece9e2">⚙</div><h3>The program</h3><p>Fixed rules: splits the text, checks every quote word for word, counts.</p></div>
     <div class="actor card pop" data-at="1100"><div class="ic" style="background:var(--c1s)">✦</div><h3>AI agents</h3><p>Read each interview five ways, suggest themes, read between the lines.</p></div>
-    <div class="actor card pop" data-at="1900"><div class="ic" style="background:var(--yous)">★</div><h3>You</h3><p>Say who is who, confirm, reword, approve. Nothing moves on without you.</p></div>
+    <div class="actor card pop" data-at="1900"><div class="ic" style="background:var(--yous)">★</div><h3>You</h3><p>Say who is who, confirm, steer the AI, approve. Nothing moves on without you.</p></div>
   </div>
   <div class="cap" data-at="2800" data-until="8500">Three roles, always visible: the program, the AI, and you.</div>
 </section>
@@ -157,7 +157,7 @@
     <div class="ph card" data-ph="3"><div class="n">4</div><h4>Interpret</h4>
       <div class="st"><span class="w a">✦</span>Re-read by theme</div><div class="st"><span class="w a">✦</span>Behind the lines</div></div>
     <div class="ph card" data-ph="4"><div class="n">5</div><h4>Approve</h4>
-      <div class="st"><span class="w y">★</span>You approve</div><div class="st"><span class="w a">✦</span>Cross-analysis</div></div>
+      <div class="st"><span class="w y">★</span>You approve</div><div class="st"><span class="w a">✦</span>Findings report</div></div>
   </div>
   <div id="legend" class="pop" data-at="400"><span><span class="w p" style="width:22px;height:22px;border-radius:50%;display:grid;place-items:center">⚙</span>program</span>
     <span><span class="w a" style="width:22px;height:22px;border-radius:50%;display:grid;place-items:center">✦</span>AI agent</span>
@@ -198,18 +198,18 @@
     <h3>Theme list · 14 themes from 2 interviews</h3>
     <div class="flag"><b>A person beats a policy</b>: trusted individuals shape AI use more than written rules</div>
     <div class="flag"><b>Values on paper, tools in practice</b>: the friction is managed case by case</div>
-    <div class="flag" style="color:var(--muted)">✎ Reword any theme · ✦ Refine with an instruction · ↺ Regenerate</div>
+    <div class="flag" style="color:var(--muted)">Rename or remove a theme · ✦ Refine with an instruction · ↺ Run again</div>
     <div class="btn" id="b2">Approve</div>
   </div>
   <div class="dec card wait" id="d3">
     <h3>Interview 1 · re-read and behind the lines</h3>
     <div class="flag">Central themes: <b>A person beats a policy</b>, <b>Values on paper, tools in practice</b></div>
     <div class="flag">Behind the lines: rules are written for funders; practice runs on trust <span class="tag t-ai">confidence: medium</span></div>
-    <div class="flag" style="color:var(--muted)">✎ Reword anything wrong, then approve</div>
+    <div class="flag" style="color:var(--muted)">Something wrong? ✦ Refine, then approve</div>
     <div class="btn">Approve</div>
   </div>
   <div id="cursor"></div>
-  <div class="cap" data-at="300" data-until="11000">Every decision waits for you in one place, Review.<small>Reword anything the AI got wrong: its original is always kept.</small></div>
+  <div class="cap" data-at="300" data-until="11000">Every decision waits for you in one place, Review.<small>Something wrong? Steer the AI with your instruction and run it again.</small></div>
 </section>
 
 <!-- 7. dashboard -->
@@ -253,10 +253,9 @@
 
 <!-- 10. end -->
 <section class="scene" id="s10">
-  <div class="kicker pop" data-at="200" style="color:#8ab8da">Try it</div>
+  <div class="kicker pop" data-at="200" style="color:#8ab8da">Interview analysis</div>
   <h1 class="serif pop" data-at="500">Every finding traceable to a verified quote.<br>Every decision yours.</h1>
-  <p class="pop" data-at="1200">A click-through demo with invented interviews and simulated agents:</p>
-  <div class="url pop" data-at="1600">richard6433.github.io/interview-analysis-demo</div>
+  <p class="pop" data-at="1200">The AI for the details and the themes. You for the whole picture, in your own document.</p>
 </section>
 
 <script>
@@ -300,7 +299,7 @@ const SCENES = [
                   "Read: five AI readers, each on a part or the whole interview. The program checks every quote.",
                   "Themes: an agent groups the findings of every interview into themes. You approve the list.",
                   "Interpret: each interview is re-read against the themes, and read behind the lines.",
-                  "Approve: you approve each interview; the comparison across interviews runs by itself."];
+                  "Approve: you approve each interview; it then goes into the findings report."];
     for (let i = 0; i < 5; i++) at(1800 + i * 2900, () => {
       $$(".ph").forEach((p, j) => { p.classList.toggle("lit", j === i); p.classList.toggle("done", j < i); });
       $("#track i").style.width = `${(i + 1) * 20}%`;
