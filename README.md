@@ -9,5 +9,5 @@ internship (University of Turin, ICT4D) with the Civic Literacy Initiative.
 - The AI agents are **simulated**: each step finishes in a few seconds and replays prepared results.
 - Everything runs in your browser; nothing is sent anywhere. "Start the demo again" resets it.
 
-In the real platform, each step is run by the researcher's own Claude subscription on their own
-computer, and the interview data never leaves it.
+In the real platform, each step runs through the researcher's own paid Claude subscription, so the
+transcripts are sent to the provider (Anthropic).
